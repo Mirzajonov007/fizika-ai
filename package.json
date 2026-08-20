@@ -1,0 +1,6 @@
+{
+  "name": "fizika-yechim",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fizika masalalarini kamera, rasm yoki klaviatura orqali yechuvchi sayt"
+}

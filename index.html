@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fizika Yechim — masalani suratga oling, javobni oling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="wrap">
+
+  <nav>
+    <div class="brand">
+      <div class="brand-mark">F</div>
+      <div class="brand-name">Fizika Yechim</div>
+    </div>
+    <div class="nav-tag">v1.0 — masala → yechim</div>
+  </nav>
+
+  <section class="hero">
+    <div class="eyebrow"><span class="dot"></span>kamera orqali ishlaydi</div>
+    <h1>Fizika masalasini <span class="accent">suratga oling</span> — yechimini bosqichma-bosqich oling</h1>
+    <p>Daftaringizdagi yoki darslikdagi istalgan fizika misolini kameraga ko'rsating. Formulalar, birliklar va yakuniy javob bilan to'liq tushuntirib beramiz.</p>
+  </section>
+
+  <section class="stage">
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabCamera" type="button">Rasmga olish</button>
+      <button class="mode-tab" id="tabText" type="button">Klaviaturada yozish</button>
+    </div>
+
+    <div id="cameraPanel">
+    <div class="viewport" id="viewport">
+      <div class="idle-state" id="idleState">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+          <path d="M3 8a2 2 0 0 1 2-2h1.5l1-1.5h9l1 1.5H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Z"/>
+          <circle cx="12" cy="13" r="3.5"/>
+        </svg>
+        <span>kamera kutilmoqda</span>
+      </div>
+      <video id="video" autoplay playsinline muted style="display:none;"></video>
+      <canvas id="canvas"></canvas>
+      <img id="capturedImg" style="display:none;" alt="Suratga olingan masala">
+      <div class="scan-frame" id="scanFrame" style="display:none;">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+      </div>
+    </div>
+
+    <div class="controls" id="controlsIdle">
+      <button class="btn" id="startBtn">Kamerani ochish</button>
+    </div>
+
+    <div class="controls" id="controlsLive" style="display:none;">
+      <button class="btn btn-ghost" id="cancelBtn">Bekor qilish</button>
+      <div style="position:relative;">
+        <div class="capture-ring"></div>
+        <button class="capture-btn" id="captureBtn" aria-label="Rasmga olish"></button>
+      </div>
+      <button class="btn" id="switchBtn" style="visibility:hidden;">•</button>
+    </div>
+
+    <div class="controls" id="controlsPreview" style="display:none;">
+      <button class="btn btn-ghost" id="retakeBtn">Qayta suratga olish</button>
+      <button class="btn" id="solveBtn" style="border-color:var(--cyan);color:var(--cyan);">Yechimni ko'rsatish</button>
+    </div>
+
+    <p class="hint" id="hintText">Masalani yorug' joyda, to'g'ri burchakdan suratga oling — matn aniq o'qilishi kerak</p>
+    <div class="error-msg" id="errorMsg" style="display:none;"></div>
+
+    <div class="upload-fallback" id="uploadFallback" style="display:none;">
+      <label for="fileInput">yoki rasm faylini yuklang</label>
+      <input type="file" id="fileInput" accept="image/*" style="display:none;">
+    </div>
+    </div>
+
+    <div id="textPanel" style="display:none;">
+      <textarea id="problemText" class="problem-textarea" placeholder="Masalani shu yerga yozing. Masalan: massasi 2 kg jism 5 m balandlikdan tushmoqda, tezligini toping"></textarea>
+
+      <div class="symbol-keyboard" id="symbolKeyboard"></div>
+
+      <div class="controls" style="margin-top:20px;">
+        <button class="btn" id="clearTextBtn" type="button">Tozalash</button>
+        <button class="btn" id="solveTextBtn" type="button" style="border-color:var(--cyan);color:var(--cyan);">Yechimni ko'rsatish</button>
+      </div>
+      <p class="hint">Berilganlarni birliklari bilan yozing — masalan: R=5Ω, U=10V</p>
+    </div>
+  </section>
+
+  <section class="result" id="resultBox">
+    <div class="result-head">
+      <h3>Yechim</h3>
+      <span class="tag" id="resultTag">FIZIKA</span>
+    </div>
+    <div id="resultContent">
+      <div class="loading-state" id="loadingState">
+        <div class="spinner"></div>
+        <span>masala tahlil qilinmoqda...</span>
+      </div>
+      <div class="result-body" id="resultBody" style="display:none;"></div>
+    </div>
+    <div class="retry-row" id="retryRow" style="display:none;">
+      <button class="btn" id="newProblemBtn">Yangi masala</button>
+    </div>
+  </section>
+
+  <section class="steps">
+    <h2>Qanday ishlaydi</h2>
+    <p>Uch bosqichda — daftardan javobgacha</p>
+    <div class="step-grid">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <h3>Kamerani oching</h3>
+        <p>Yuqoridagi tugmani bosing va telefon yoki kompyuter kamerasiga ruxsat bering.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <h3>Masalani suratga oling</h3>
+        <p>Fizika misolini ramka ichiga joylashtiring va suratga olish tugmasini bosing.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <h3>Yechimni o'qing</h3>
+        <p>Berilganlar, formula, hisoblash bosqichlari va yakuniy javob birga chiqadi.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>Fizika Yechim — o'quvchilar uchun tushunarli yechim topish vositasi</footer>
+
+</div>
+
+<script>
+(function(){
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const capturedImg = document.getElementById('capturedImg');
+  const idleState = document.getElementById('idleState');
+  const scanFrame = document.getElementById('scanFrame');
+
+  const controlsIdle = document.getElementById('controlsIdle');
+  const controlsLive = document.getElementById('controlsLive');
+  const controlsPreview = document.getElementById('controlsPreview');
+
+  const startBtn = document.getElementById('startBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const captureBtn = document.getElementById('captureBtn');
+  const retakeBtn = document.getElementById('retakeBtn');
+  const solveBtn = document.getElementById('solveBtn');
+  const newProblemBtn = document.getElementById('newProblemBtn');
+
+  const hintText = document.getElementById('hintText');
+  const errorMsg = document.getElementById('errorMsg');
+  const uploadFallback = document.getElementById('uploadFallback');
+  const fileInput = document.getElementById('fileInput');
+
+  const resultBox = document.getElementById('resultBox');
+  const loadingState = document.getElementById('loadingState');
+  const resultBody = document.getElementById('resultBody');
+  const retryRow = document.getElementById('retryRow');
+
+  let stream = null;
+  let imageBase64 = null;
+
+  function showError(msg){
+    errorMsg.textContent = msg;
+    errorMsg.style.display = 'block';
+    uploadFallback.style.display = 'block';
+  }
+  function clearError(){
+    errorMsg.style.display = 'none';
+  }
+
+  async function startCamera(){
+    clearError();
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      video.srcObject = stream;
+      video.style.display = 'block';
+      idleState.style.display = 'none';
+      scanFrame.style.display = 'block';
+      capturedImg.style.display = 'none';
+      controlsIdle.style.display = 'none';
+      controlsLive.style.display = 'flex';
+      controlsPreview.style.display = 'none';
+      hintText.textContent = "Masalani ramka ichiga joylashtiring va tugmani bosing";
+    }catch(err){
+      showError("Kameraga ruxsat berilmadi yoki topilmadi. Buning o'rniga rasm faylini yuklashingiz mumkin.");
+    }
+  }
+
+  function stopCamera(){
+    if(stream){
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+    }
+  }
+
+  function resetToIdle(){
+    stopCamera();
+    video.style.display = 'none';
+    idleState.style.display = 'flex';
+    scanFrame.style.display = 'none';
+    capturedImg.style.display = 'none';
+    controlsIdle.style.display = 'flex';
+    controlsLive.style.display = 'none';
+    controlsPreview.style.display = 'none';
+    hintText.textContent = "Masalani yorug' joyda, to'g'ri burchakdan suratga oling — matn aniq o'qilishi kerak";
+    resultBox.classList.remove('show');
+  }
+
+  function capturePhoto(){
+    const w = video.videoWidth || 800;
+    const h = video.videoHeight || 600;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+    imageBase64 = dataUrl.split(',')[1];
+    capturedImg.src = dataUrl;
+    capturedImg.style.display = 'block';
+    video.style.display = 'none';
+    scanFrame.style.display = 'none';
+    stopCamera();
+    controlsLive.style.display = 'none';
+    controlsPreview.style.display = 'flex';
+    hintText.textContent = "Rasm aniq chiqdimi? Aks holda qayta suratga oling";
+  }
+
+  function handleFile(file){
+    const reader = new FileReader();
+    reader.onload = function(e){
+      const dataUrl = e.target.result;
+      imageBase64 = dataUrl.split(',')[1];
+      capturedImg.src = dataUrl;
+      capturedImg.style.display = 'block';
+      idleState.style.display = 'none';
+      video.style.display = 'none';
+      controlsIdle.style.display = 'none';
+      controlsLive.style.display = 'none';
+      controlsPreview.style.display = 'flex';
+      clearError();
+      hintText.textContent = "Rasm aniq chiqdimi? Aks holda qayta yuklang";
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function callSolve(userContent){
+    resultBox.classList.add('show');
+    loadingState.style.display = 'flex';
+    resultBody.style.display = 'none';
+    retryRow.style.display = 'none';
+    resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    try{
+      const response = await fetch("/api/solve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: userContent })
+      });
+
+      const data = await response.json();
+
+      if(!response.ok){
+        throw new Error(data.error || ("Server xatosi: " + response.status));
+      }
+
+      const text = (data.content || [])
+        .filter(b => b.type === 'text')
+        .map(b => b.text)
+        .join('\n')
+        .trim();
+
+      if(!text){
+        throw new Error("Bo'sh javob qaytdi");
+      }
+
+      loadingState.style.display = 'none';
+      resultBody.style.display = 'block';
+      resultBody.textContent = text;
+      retryRow.style.display = 'block';
+
+    }catch(err){
+      loadingState.style.display = 'none';
+      resultBody.style.display = 'block';
+      resultBody.textContent = "Yechimni olishda xatolik yuz berdi. Iltimos, qaytadan urinib ko'ring.\n\n(" + err.message + ")";
+      retryRow.style.display = 'block';
+    }
+  }
+
+  function solveProblem(){
+    callSolve([
+      { type: "image", source: { type: "base64", media_type: "image/jpeg", data: imageBase64 } },
+      { type: "text", text: "Rasmdagi fizika masalasini yeching." }
+    ]);
+  }
+
+  function solveText(){
+    const value = problemText.value.trim();
+    if(!value){
+      problemText.focus();
+      problemText.style.borderColor = 'var(--danger)';
+      setTimeout(() => { problemText.style.borderColor = ''; }, 1200);
+      return;
+    }
+    callSolve([
+      { type: "text", text: "Quyidagi fizika masalasini yeching:\n\n" + value }
+    ]);
+  }
+
+  startBtn.addEventListener('click', startCamera);
+  cancelBtn.addEventListener('click', resetToIdle);
+  captureBtn.addEventListener('click', capturePhoto);
+  retakeBtn.addEventListener('click', function(){
+    controlsPreview.style.display = 'none';
+    idleState.style.display = 'flex';
+    capturedImg.style.display = 'none';
+    controlsIdle.style.display = 'flex';
+    resultBox.classList.remove('show');
+    hintText.textContent = "Masalani yorug' joyda, to'g'ri burchakdan suratga oling — matn aniq o'qilishi kerak";
+  });
+  solveBtn.addEventListener('click', solveProblem);
+  newProblemBtn.addEventListener('click', resetToIdle);
+  fileInput.addEventListener('change', function(e){
+    if(e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    uploadFallback.style.display = 'block';
+  }
+
+  /* ---------- TEXT / KEYBOARD MODE ---------- */
+  const tabCamera = document.getElementById('tabCamera');
+  const tabText = document.getElementById('tabText');
+  const cameraPanel = document.getElementById('cameraPanel');
+  const textPanel = document.getElementById('textPanel');
+  const problemText = document.getElementById('problemText');
+  const symbolKeyboard = document.getElementById('symbolKeyboard');
+  const clearTextBtn = document.getElementById('clearTextBtn');
+  const solveTextBtn = document.getElementById('solveTextBtn');
+
+  const PHYSICS_SYMBOLS = [
+    'Ω','μ','π','√','Δ','°','²','³','×','÷','±','≈',
+    'α','β','γ','θ','λ','ρ','φ','ω','Σ','∞','≤','≥','→'
+  ];
+
+  PHYSICS_SYMBOLS.forEach(sym => {
+    const key = document.createElement('button');
+    key.type = 'button';
+    key.className = 'sym-key';
+    key.textContent = sym;
+    key.addEventListener('click', () => insertAtCursor(sym));
+    symbolKeyboard.appendChild(key);
+  });
+  const spaceKey = document.createElement('button');
+  spaceKey.type = 'button';
+  spaceKey.className = 'sym-key sym-wide';
+  spaceKey.textContent = 'bo\'sh joy';
+  spaceKey.addEventListener('click', () => insertAtCursor(' '));
+  symbolKeyboard.appendChild(spaceKey);
+  const backKey = document.createElement('button');
+  backKey.type = 'button';
+  backKey.className = 'sym-key sym-wide';
+  backKey.textContent = '⌫ o\'chirish';
+  backKey.addEventListener('click', () => {
+    const start = problemText.selectionStart;
+    const end = problemText.selectionEnd;
+    if(start === end && start > 0){
+      problemText.value = problemText.value.slice(0, start - 1) + problemText.value.slice(end);
+      problemText.selectionStart = problemText.selectionEnd = start - 1;
+    } else {
+      problemText.value = problemText.value.slice(0, start) + problemText.value.slice(end);
+      problemText.selectionStart = problemText.selectionEnd = start;
+    }
+    problemText.focus();
+  });
+  symbolKeyboard.appendChild(backKey);
+
+  function insertAtCursor(str){
+    const start = problemText.selectionStart;
+    const end = problemText.selectionEnd;
+    const value = problemText.value;
+    problemText.value = value.slice(0, start) + str + value.slice(end);
+    problemText.selectionStart = problemText.selectionEnd = start + str.length;
+    problemText.focus();
+  }
+
+  function switchToCamera(){
+    tabCamera.classList.add('active');
+    tabText.classList.remove('active');
+    cameraPanel.style.display = 'block';
+    textPanel.style.display = 'none';
+  }
+  function switchToText(){
+    tabText.classList.add('active');
+    tabCamera.classList.remove('active');
+    textPanel.style.display = 'block';
+    cameraPanel.style.display = 'none';
+    stopCamera();
+  }
+
+  tabCamera.addEventListener('click', switchToCamera);
+  tabText.addEventListener('click', switchToText);
+  clearTextBtn.addEventListener('click', () => { problemText.value = ''; problemText.focus(); });
+  solveTextBtn.addEventListener('click', solveText);
+})();
+</script>
+
+
+</body>
+</html>
+
